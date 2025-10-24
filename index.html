@@ -1,0 +1,766 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mototaxi Jeison</title>
+  
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#607D8B">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="Mototaxi Jeison">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    /* Estilos del panel de clave */
+    #panelClave {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .clave-input {
+      width: 100%;
+      max-width: 200px;
+      padding: 12px;
+      font-size: 1.5em;
+      text-align: center;
+      border: 2px solid #607D8B;
+      border-radius: 8px;
+      margin: 20px 0;
+    }
+    .btn-clave {
+      padding: 10px 20px;
+      margin: 8px;
+      border: none;
+      border-radius: 6px;
+      font-size: 1.1em;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .confirmar-clave { background: #4CAF50; color: white; }
+    .cancelar-clave { background: #f44336; color: white; }
+
+    /* Resto de tus estilos (sin cambios) */
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+      background: #f9f9f9;
+      color: #222;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+      padding: 12px 0;
+      position: relative;
+    }
+    .btn-salir {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #f44336;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 0.85em;
+      cursor: pointer;
+    }
+    .nombre {
+      font-family: 'Times New Roman', Times, serif;
+      font-style: normal;
+      font-size: 2.6em;
+      margin: 0;
+      color: #1a1a1a;
+      font-weight: bold;
+    }
+    .info {
+      font-size: 0.95em;
+      color: #555;
+      margin-top: 6px;
+    }
+
+    .botones-carrera {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .btn-carrera {
+      padding: 16px 8px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95em;
+      font-weight: bold;
+      color: white;
+      cursor: pointer;
+      text-align: center;
+      min-height: 70px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .corta { background: #4CAF50; }
+    .parada { background: #FFC107; color: #000; }
+    .rosario { background: #2196F3; }
+    .larga { background: #9C27B0; }
+    .bajos { background: #673AB7; }
+    .gastos { background: #e53935; }
+    .dinero-inicial { background: #FF9800; }
+    .generar-resumen { background: #607D8B; }
+
+    .panel {
+      background: white;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      display: none;
+    }
+    .entrada {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 1em;
+      box-sizing: border-box;
+    }
+    .btn-accion {
+      padding: 8px 16px;
+      margin: 4px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .confirmar { background: #4CAF50; color: white; }
+    .cancelar { background: #f44336; color: white; }
+    .btn-pago {
+      padding: 10px;
+      margin: 6px 4px;
+      width: 48%;
+      font-weight: bold;
+    }
+    .efectivo { background: #4CAF50; color: white; }
+    .nequi { background: #00C853; color: white; }
+
+    #panelConfirmacion,
+    #panelMetodoPago {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .confirmacion-contenido,
+    .pago-contenido {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      max-width: 320px;
+    }
+
+    .vista-previa,
+    .resumen {
+      background: white;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .seccion {
+      margin-bottom: 12px;
+    }
+    .seccion h4 {
+      margin: 10px 0 6px;
+      color: #333;
+    }
+    .evento-item {
+      padding: 6px 0;
+      font-size: 0.92em;
+      color: #444;
+    }
+    .tipo-carrera { color: #2196F3; font-weight: bold; }
+    .tipo-gasto { color: #e53935; font-weight: bold; }
+    .dinero-inicial-texto { color: #FF9800; font-weight: bold; }
+    .metodo-pago { font-size: 0.85em; color: #666; }
+
+    .notas {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 1em;
+      margin-bottom: 16px;
+      box-sizing: border-box;
+    }
+    h2 {
+      font-size: 1.3em;
+      margin: 20px 0 12px;
+      color: #333;
+    }
+    .btn-toggle {
+      background: #9E9E9E;
+      color: white;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9em;
+      cursor: pointer;
+      margin-bottom: 12px;
+      width: 100%;
+    }
+    .guardar-hoy {
+      background: #0d6efd;
+      color: white;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1em;
+      font-weight: bold;
+      width: 100%;
+      cursor: pointer;
+    }
+    .historial-btn {
+      background: #607D8B;
+      color: white;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9em;
+      width: 100%;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    .btn-borrar-historial {
+      background: #f44336;
+      color: white;
+      padding: 4px 8px;
+      border: none;
+      border-radius: 4px;
+      font-size: 0.8em;
+      cursor: pointer;
+      float: right;
+    }
+  </style>
+</head>
+<body>
+  <!-- Panel de clave (bloqueo) -->
+  <div id="panelClave" style="display:none;">
+    <h2 id="tituloClave">🔒 Ingresa tu clave</h2>
+    <input type="password" id="inputClave" class="clave-input" maxlength="4" inputmode="numeric" placeholder="••••">
+    <button class="btn-clave confirmar-clave" onclick="verificarClave()">Ingresar</button>
+    <p style="font-size:0.9em; color:#666; margin-top:20px;">Clave de 4 dígitos</p>
+  </div>
+
+  <!-- Tu app (oculta hasta que se ingrese la clave) -->
+  <div id="appContenido" style="display:none;">
+    <header>
+      <button class="btn-salir" onclick="salirApp()">Salir</button>
+      <h1 class="nombre">Jeison Acuña 🛵</h1>
+      <div class="info">Control: N° 10<br>302 565 6771</div>
+    </header>
+
+    <main>
+      <button class="btn-toggle" onclick="toggleResumen()">▼ Mostrar/Ocultar Resumen</button>
+      <div class="resumen" id="resumenHoy" style="display:none;">
+        <h2>Resumen de Hoy</h2>
+        <p id="resumenTexto">Dinero inicial: $0<br>Viajes: 0<br>Ingresos: $0<br>Gastos: $0<br>Total en efectivo: $0</p>
+      </div>
+
+      <div class="botones-carrera">
+        <button class="btn-carrera corta" onclick="seleccionarMetodoPago('Corta', 4000)">Corta<br>$4.000</button>
+        <button class="btn-carrera parada" onclick="seleccionarMetodoPago('Parada', 5000)">Parada<br>$5.000</button>
+        <button class="btn-carrera rosario" onclick="seleccionarMetodoPago('Rosario', 10000)">Rosario<br>$10.000</button>
+        <button class="btn-carrera larga" onclick="mostrarPanelMonto('Larga')">Larga</button>
+        <button class="btn-carrera bajos" onclick="mostrarPanelMonto('Bajos')">Montos bajos</button>
+        <button class="btn-carrera gastos" onclick="mostrarPanel('gasto')">Gastos</button>
+        <button class="btn-carrera dinero-inicial" onclick="mostrarPanel('dinero')">Dinero Inicial</button>
+        <button class="btn-carrera generar-resumen" onclick="generarResumenImagen()">Generar Resumen</button>
+      </div>
+
+      <div id="panelMonto" class="panel">
+        <h3 id="tituloMonto">Monto personalizado</h3>
+        <input type="number" id="inputMonto" class="entrada" placeholder="Monto en COP" step="100" min="0" />
+        <button class="btn-accion confirmar" onclick="procesarMontoPersonalizado()">Confirmar</button>
+        <button class="btn-accion cancelar" onclick="cerrarPanel('monto')">Cancelar</button>
+      </div>
+
+      <div id="panelGasto" class="panel">
+        <h3>Registrar Gasto</h3>
+        <input type="number" id="inputGastoMonto" class="entrada" placeholder="Monto en COP" step="100" min="0" />
+        <input type="text" id="inputGastoDesc" class="entrada" placeholder="Descripción" maxlength="30" />
+        <button class="btn-accion confirmar" onclick="procesarGasto()">Confirmar Gasto</button>
+        <button class="btn-accion cancelar" onclick="cerrarPanel('gasto')">Cancelar</button>
+      </div>
+
+      <div id="panelDinero" class="panel">
+        <h3>Dinero Inicial</h3>
+        <input type="number" id="inputDinero" class="entrada" placeholder="Monto en efectivo al iniciar" step="100" min="0" />
+        <button class="btn-accion confirmar" onclick="procesarDinero()">Confirmar</button>
+        <button class="btn-accion cancelar" onclick="cerrarPanel('dinero')">Cancelar</button>
+      </div>
+
+      <textarea class="notas" id="notasHoy" placeholder="Notas del día (opcional)"></textarea>
+
+      <button class="btn-toggle" onclick="toggleRegistro()">▼ Mostrar/Ocultar Registro de Hoy</button>
+      <div class="vista-previa" id="registroHoy" style="display:none;">
+        <h3>Registro de Hoy</h3>
+        <div id="listaRegistro"></div>
+      </div>
+
+      <button class="guardar-hoy" onclick="cerrarHoy()">Cerrar Hoy</button>
+      <button class="historial-btn" onclick="toggleHistorial()">Ver Historial Completo</button>
+
+      <div id="historialCompleto" style="display:none; margin-top:20px;">
+        <h2>Historial de Días Cerrados</h2>
+        <div id="listaHistorial"></div>
+      </div>
+    </main>
+
+    <div id="panelMetodoPago">
+      <div class="pago-contenido">
+        <p>¿Método de pago para <span id="tipoCarreraPago"></span>?</p>
+        <button class="btn-accion btn-pago efectivo" onclick="registrarConMetodo('Efectivo')">💵 Efectivo</button>
+        <button class="btn-accion btn-pago nequi" onclick="registrarConMetodo('Nequi')">📱 Nequi</button>
+        <br>
+        <button class="btn-accion cancelar" onclick="cerrarPanelPago()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // === Sistema de clave ===
+    const CLAVE_KEY = 'mototaxi_clave';
+    const SESION_KEY = 'mototaxi_sesion';
+
+    function verificarClave() {
+      const input = document.getElementById('inputClave');
+      const clave = input.value.trim();
+      const guardada = localStorage.getItem(CLAVE_KEY);
+
+      if (!guardada) {
+        // Primera vez: crear clave
+        if (!/^\d{4}$/.test(clave)) {
+          alert('La clave debe ser 4 dígitos numéricos.');
+          input.value = '';
+          return;
+        }
+        localStorage.setItem(CLAVE_KEY, clave);
+        localStorage.setItem(SESION_KEY, 'activa');
+        document.getElementById('panelClave').style.display = 'none';
+        document.getElementById('appContenido').style.display = 'block';
+        input.value = '';
+        actualizarVista();
+      } else {
+        // Iniciar sesión
+        if (clave === guardada) {
+          localStorage.setItem(SESION_KEY, 'activa');
+          document.getElementById('panelClave').style.display = 'none';
+          document.getElementById('appContenido').style.display = 'block';
+          input.value = '';
+          actualizarVista();
+        } else {
+          alert('Clave incorrecta.');
+          input.value = '';
+        }
+      }
+    }
+
+    function salirApp() {
+      localStorage.removeItem(SESION_KEY);
+      document.getElementById('appContenido').style.display = 'none';
+      document.getElementById('panelClave').style.display = 'block';
+      document.getElementById('tituloClave').textContent = '🔒 Ingresa tu clave';
+      document.getElementById('inputClave').value = '';
+    }
+
+    // Verificar sesión al cargar
+    window.addEventListener('load', () => {
+      const sesion = localStorage.getItem(SESION_KEY);
+      const claveGuardada = localStorage.getItem(CLAVE_KEY);
+
+      if (sesion === 'activa' && claveGuardada) {
+        document.getElementById('appContenido').style.display = 'block';
+        actualizarVista();
+      } else {
+        document.getElementById('panelClave').style.display = 'block';
+        if (!claveGuardada) {
+          document.getElementById('tituloClave').textContent = '🔐 Crea tu clave (4 dígitos)';
+        }
+      }
+
+      // Registrar SW
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/service-worker.js')
+          .catch(err => console.log('Error SW:', err));
+      }
+    });
+
+    // === Resto de tu lógica (sin cambios) ===
+    const CLAVES = { DIAS: 'mototaxi_dias', HOY: 'mototaxi_hoy' };
+    let tipoPendiente = '';
+    let montoPendiente = null;
+    let tipoMontoPendiente = '';
+
+    function ahoraCaracas() {
+      return new Date().toLocaleString('es-CO', {
+        timeZone: 'America/Caracas',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      }).replace(',', '');
+    }
+
+    function fechaHoyISO() {
+      const ahora = new Date();
+      const offset = 4 * 60;
+      const caracasTime = new Date(ahora.getTime() + (ahora.getTimezoneOffset() + offset) * 60000);
+      return caracasTime.toISOString().split('T')[0];
+    }
+
+    function cargarHoy() {
+      const data = localStorage.getItem(CLAVES.HOY);
+      return data ? JSON.parse(data) : null;
+    }
+
+    function guardarHoyData(data) {
+      localStorage.setItem(CLAVES.HOY, JSON.stringify(data));
+    }
+
+    function cargarHistorial() {
+      const data = localStorage.getItem(CLAVES.DIAS);
+      return data ? JSON.parse(data) : [];
+    }
+
+    function guardarHistorial(data) {
+      localStorage.setItem(CLAVES.DIAS, JSON.stringify(data));
+    }
+
+    function actualizarVista() {
+      const hoy = cargarHoy();
+      const lista = document.getElementById('listaRegistro');
+      const resumen = document.getElementById('resumenTexto');
+      const notas = document.getElementById('notasHoy');
+
+      if (!hoy) {
+        resumen.innerHTML = 'Dinero inicial: $0<br>Viajes: 0<br>Ingresos: $0<br>Gastos: $0<br>Total en efectivo: $0';
+        notas.value = '';
+        lista.innerHTML = '<p>No hay registros aún.</p>';
+        return;
+      }
+
+      const di = hoy.dineroInicial || 0;
+      const ingresos = hoy.carreras?.reduce((s, c) => s + c.monto, 0) || 0;
+      const gastos = hoy.gastosLista?.reduce((s, g) => s + g.monto, 0) || 0;
+      const total = di + ingresos - gastos;
+      const viajes = hoy.carreras?.length || 0;
+      resumen.innerHTML = `
+        Dinero inicial: $${di.toLocaleString('es-CO')}<br>
+        Viajes: ${viajes}<br>
+        Ingresos: $${ingresos.toLocaleString('es-CO')}<br>
+        Gastos: $${gastos.toLocaleString('es-CO')}<br>
+        Total en efectivo: $${total.toLocaleString('es-CO')}
+      `;
+      notas.value = hoy.notas || '';
+
+      let html = '';
+      if (hoy.dineroInicial > 0) {
+        html += `<div class="seccion"><h4>💰 Dinero Inicial</h4><div class="evento-item"><span class="dinero-inicial-texto">$${hoy.dineroInicial.toLocaleString('es-CO')}</span></div></div>`;
+      }
+      if (hoy.carreras && hoy.carreras.length > 0) {
+        html += `<div class="seccion"><h4>🚗 Producido</h4>`;
+        hoy.carreras.forEach(c => {
+          const metodo = c.metodoPago === 'Nequi' ? '📱 Nequi' : '💵 Efectivo';
+          html += `<div class="evento-item"><span class="tipo-carrera">${c.tipo}</span>: $${c.monto.toLocaleString('es-CO')}<br><small class="metodo-pago">${metodo} • ${c.fechaHora}</small></div>`;
+        });
+        html += `</div>`;
+      }
+      if (hoy.gastosLista && hoy.gastosLista.length > 0) {
+        html += `<div class="seccion"><h4>💸 Gastos</h4>`;
+        hoy.gastosLista.forEach(g => {
+          html += `<div class="evento-item"><span class="tipo-gasto">Gasto</span>: $${g.monto.toLocaleString('es-CO')} — ${g.descripcion}<br><small>${g.fechaHora}</small></div>`;
+        });
+        html += `</div>`;
+      }
+      if (!html) html = '<p>No hay registros aún.</p>';
+      lista.innerHTML = html;
+    }
+
+    function toggleResumen() {
+      const el = document.getElementById('resumenHoy');
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function toggleRegistro() {
+      const el = document.getElementById('registroHoy');
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function toggleHistorial() {
+      const el = document.getElementById('historialCompleto');
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+      if (el.style.display === 'block') {
+        mostrarHistorialCompleto();
+      }
+    }
+
+    function seleccionarMetodoPago(tipo, monto) {
+      tipoPendiente = tipo;
+      montoPendiente = monto;
+      document.getElementById('tipoCarreraPago').textContent = `"${tipo}"`;
+      document.getElementById('panelMetodoPago').style.display = 'flex';
+    }
+
+    function cerrarPanelPago() {
+      tipoPendiente = '';
+      montoPendiente = null;
+      document.getElementById('panelMetodoPago').style.display = 'none';
+    }
+
+    function registrarConMetodo(metodo) {
+      if (!tipoPendiente || montoPendiente === null) return;
+      registrarCarrera(tipoPendiente, montoPendiente, metodo);
+      cerrarPanelPago();
+    }
+
+    function registrarCarrera(tipo, monto, metodoPago) {
+      const hoyKey = fechaHoyISO();
+      let hoy = cargarHoy();
+      if (!hoy || hoy.fecha !== hoyKey) {
+        hoy = { fecha: hoyKey, carreras: [], gastosLista: [], dineroInicial: 0, notas: '' };
+      }
+      hoy.carreras.push({ tipo, monto, metodoPago, fechaHora: ahoraCaracas() });
+      guardarHoyData(hoy);
+      actualizarVista();
+    }
+
+    function mostrarPanelMonto(tipo) {
+      tipoMontoPendiente = tipo;
+      document.getElementById('tituloMonto').textContent = `Monto para "${tipo}"`;
+      document.getElementById('panelMonto').style.display = 'block';
+      document.getElementById('inputMonto').focus();
+    }
+
+    function cerrarPanel(tipo) {
+      if (tipo === 'monto') {
+        document.getElementById('panelMonto').style.display = 'none';
+        document.getElementById('inputMonto').value = '';
+        tipoMontoPendiente = '';
+      } else if (tipo === 'gasto') {
+        document.getElementById('panelGasto').style.display = 'none';
+        document.getElementById('inputGastoMonto').value = '';
+        document.getElementById('inputGastoDesc').value = '';
+      } else if (tipo === 'dinero') {
+        document.getElementById('panelDinero').style.display = 'none';
+        document.getElementById('inputDinero').value = '';
+      }
+    }
+
+    function procesarMontoPersonalizado() {
+      const monto = parseFloat(document.getElementById('inputMonto').value);
+      if (isNaN(monto) || monto <= 0) { alert('Monto inválido.'); return; }
+      if (!tipoMontoPendiente) return;
+      tipoPendiente = tipoMontoPendiente;
+      montoPendiente = monto;
+      document.getElementById('panelMonto').style.display = 'none';
+      document.getElementById('panelMetodoPago').style.display = 'flex';
+    }
+
+    function mostrarPanel(tipo) {
+      if (tipo === 'gasto') {
+        document.getElementById('panelGasto').style.display = 'block';
+      } else if (tipo === 'dinero') {
+        document.getElementById('panelDinero').style.display = 'block';
+      }
+    }
+
+    function procesarGasto() {
+      const monto = parseFloat(document.getElementById('inputGastoMonto').value);
+      const desc = document.getElementById('inputGastoDesc').value.trim();
+      if (isNaN(monto) || monto <= 0 || !desc) { alert('Completa todos los campos.'); return; }
+
+      let hoy = cargarHoy();
+      if (!hoy) return;
+      if (!hoy.gastosLista) hoy.gastosLista = [];
+      hoy.gastosLista.push({
+        tipo: 'Gasto',
+        monto: Math.round(monto),
+        descripcion: desc,
+        fechaHora: ahoraCaracas()
+      });
+      guardarHoyData(hoy);
+      cerrarPanel('gasto');
+      actualizarVista();
+    }
+
+    function procesarDinero() {
+      const monto = parseFloat(document.getElementById('inputDinero').value);
+      if (isNaN(monto) || monto < 0) { alert('Monto inválido.'); return; }
+
+      let hoy = cargarHoy();
+      const hoyKey = fechaHoyISO();
+      if (!hoy || hoy.fecha !== hoyKey) {
+        hoy = { fecha: hoyKey, carreras: [], gastosLista: [], dineroInicial: 0, notas: '' };
+      }
+      hoy.dineroInicial = Math.round(monto);
+      guardarHoyData(hoy);
+      cerrarPanel('dinero');
+      actualizarVista();
+    }
+
+    function cerrarHoy() {
+      const hoy = cargarHoy();
+      if (!hoy) {
+        alert('No hay datos para cerrar.');
+        return;
+      }
+      hoy.notas = document.getElementById('notasHoy').value.trim();
+      hoy.fechaCierre = ahoraCaracas();
+      const historial = cargarHistorial();
+      historial.push(hoy);
+      guardarHistorial(historial);
+      localStorage.removeItem(CLAVES.HOY);
+      actualizarVista();
+      toggleHistorial();
+      alert('✅ Día cerrado y archivado.');
+    }
+
+    function borrarDia(index) {
+      if (!confirm('¿Borrar este día del historial?')) return;
+      let historial = cargarHistorial();
+      historial.splice(index, 1);
+      guardarHistorial(historial);
+      mostrarHistorialCompleto();
+    }
+
+    function mostrarHistorialCompleto() {
+      const historial = cargarHistorial().sort((a, b) => b.fecha.localeCompare(a.fecha));
+      const contenedor = document.getElementById('listaHistorial');
+
+      if (historial.length === 0) {
+        contenedor.innerHTML = '<p>No hay días cerrados aún.</p>';
+        return;
+      }
+
+      contenedor.innerHTML = historial.map((dia, index) => {
+        const di = dia.dineroInicial || 0;
+        const ingresos = dia.carreras?.reduce((s, c) => s + c.monto, 0) || 0;
+        const gastos = dia.gastosLista?.reduce((s, g) => s + g.monto, 0) || 0;
+        const total = di + ingresos - gastos;
+        const viajes = dia.carreras?.length || 0;
+
+        let carrerasHtml = '';
+        if (dia.carreras && dia.carreras.length > 0) {
+          carrerasHtml = '<div style="margin-top:8px;"><strong>Carreras:</strong><br>';
+          dia.carreras.forEach(c => {
+            const metodo = c.metodoPago === 'Nequi' ? '📱 Nequi' : '💵 Efectivo';
+            carrerasHtml += `- ${c.tipo}: $${c.monto.toLocaleString('es-CO')} (${metodo})<br>`;
+          });
+          carrerasHtml += '</div>';
+        }
+
+        return `
+          <div class="vista-previa">
+            <button class="btn-borrar-historial" onclick="borrarDia(${index})">🗑️ Borrar</button>
+            <strong>${dia.fecha}</strong> — Cerrado: ${dia.fechaCierre}<br>
+            Dinero inicial: $${di.toLocaleString('es-CO')}<br>
+            Viajes: ${viajes} | Ingresos: $${ingresos.toLocaleString('es-CO')} | Gastos: $${gastos.toLocaleString('es-CO')}<br>
+            Total en efectivo: $${total.toLocaleString('es-CO')}<br>
+            ${carrerasHtml}
+            ${dia.notas ? `<em>${dia.notas}</em>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function generarResumenImagen() {
+      const hoy = cargarHoy();
+      if (!hoy) {
+        alert('No hay datos para generar el resumen.');
+        return;
+      }
+
+      const di = hoy.dineroInicial || 0;
+      const ingresos = hoy.carreras?.reduce((s, c) => s + c.monto, 0) || 0;
+      const gastos = hoy.gastosLista?.reduce((s, g) => s + g.monto, 0) || 0;
+      const total = di + ingresos - gastos;
+      const viajes = hoy.carreras?.length || 0;
+
+      const tempDiv = document.createElement('div');
+      tempDiv.style.position = 'absolute';
+      tempDiv.style.left = '-9999px';
+      tempDiv.style.width = '520px';
+      tempDiv.style.height = '257px';
+      tempDiv.style.padding = '20px';
+      tempDiv.style.backgroundColor = 'white';
+      tempDiv.style.fontFamily = 'Arial, sans-serif';
+      tempDiv.style.fontSize = '16px';
+      tempDiv.style.color = 'black';
+      tempDiv.style.boxSizing = 'border-box';
+
+      tempDiv.innerHTML = `
+        <div style="font-weight:bold; font-size:20px;">Jeison Acuña - Mototaxi</div>
+        <div style="font-size:14px; margin:8px 0;">Control: N° 10</div>
+        <div style="font-size:15px; margin:6px 0;">Dinero inicial: $${di.toLocaleString('es-CO')}</div>
+        <div style="font-size:15px; margin:6px 0;">Viajes: ${viajes}</div>
+        <div style="font-size:15px; margin:6px 0;">Ingresos: $${ingresos.toLocaleString('es-CO')}</div>
+        <div style="font-size:15px; margin:6px 0;">Gastos: $${gastos.toLocaleString('es-CO')}</div>
+        <div style="font-size:15px; margin:6px 0; font-weight:bold;">Total en efectivo: $${total.toLocaleString('es-CO')}</div>
+        <div style="font-size:12px; color:#666; margin-top:auto;">${fechaHoyISO()}</div>
+      `;
+
+      document.body.appendChild(tempDiv);
+
+      html2canvas(tempDiv, {
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: null,
+        scale: 1,
+        width: 520,
+        height: 257
+      }).then(canvas => {
+        const finalCanvas = document.createElement('canvas');
+        finalCanvas.width = 520;
+        finalCanvas.height = 257;
+        const ctx = finalCanvas.getContext('2d');
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, 520, 257);
+        ctx.drawImage(canvas, 0, 0, 520, 257);
+
+        const link = document.createElement('a');
+        link.download = `resumen_jeison_${fechaHoyISO()}.png`;
+        link.href = finalCanvas.toDataURL('image/png');
+        link.click();
+
+        document.body.removeChild(tempDiv);
+      }).catch(err => {
+        console.error('Error al generar imagen:', err);
+        alert('Error al generar la imagen. Inténtalo de nuevo.');
+        document.body.removeChild(tempDiv);
+      });
+    }
+  </script>
+</body>
+</html>
